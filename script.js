@@ -48,7 +48,7 @@
 
   // Reveal-on-scroll for section content
   const targets = document.querySelectorAll(
-    '.section-head, .about-grid, .values li, .event, .card, .links li, .join-inner'
+    '.section-head, .about-grid, .values li, .join-inner'
   );
   targets.forEach((el, i) => {
     el.classList.add('reveal');
@@ -89,23 +89,4 @@
     }
     arm();
   }
-
-  // Mailing list form. No backend yet: validate and confirm locally.
-  // Point this at a real endpoint (Google Form, Buttondown, Mailchimp, etc.) when ready.
-  const form = document.getElementById('join-form');
-  const status = document.getElementById('form-status');
-  if (form && status) {
-    form.addEventListener('submit', (ev) => {
-      ev.preventDefault();
-      const email = form.email.value.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        status.textContent = 'Please enter a valid email address.';
-        form.email.focus();
-        return;
-      }
-      status.textContent = `Thanks! We'll be in touch at ${email}.`;
-      form.reset();
-    });
-  }
 })();
-

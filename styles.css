@@ -1,8 +1,10 @@
+/* Hallmark · redesign · macrostructure: Marquee Hero (emblem-led) · tone: soft editorial · anchor hue: six emblem lanes */
 /* ------------------------------------------------------------------
    Spectra @ NYU
    White base, black type, blocky grotesque headings.
-   A single pride gradient is used only for non-text accents:
-   the top stripe, the brand dot, card edges, and focus rings.
+   Every colour accent comes from the six lanes of the Calabi-Yau emblem
+   (graded to match the model-viewer render), so the top bar, the stripe,
+   the brand mark and the emblem all read as one system.
    ------------------------------------------------------------------ */
 
 :root {
@@ -16,11 +18,23 @@
   --ink-3:    #8a8a8a;
   --line:     #e6e6e6;
   --line-2:   #d4d4d4;
+  --thumb:    #c9c9c9;
+  --nav-bg:   rgba(255,255,255,.85);
+  --shadow-lift: 0 2px 4px rgba(0,0,0,.06), 0 24px 40px -18px rgba(0,0,0,.28);
 
-  /* soft pride gradient: red, orange, yellow, green, blue, purple */
+  /* the emblem's six lanes, rim to seam */
+  --lane-red:    oklch(66.5% 0.198 29.4);
+  --lane-orange: oklch(69.1% 0.179 40.6);
+  --lane-yellow: oklch(80.5% 0.158 82.5);
+  --lane-green:  oklch(67.6% 0.171 126.8);
+  --lane-blue:   oklch(53.5% 0.097 233.2);
+  --lane-purple: oklch(45.4% 0.203 325.6);
+  /* hard-edged lanes, like the emblem's strips, not a blurred rainbow */
   --pride: linear-gradient(90deg,
-    #ff6b6b 0%, #ffa552 20%, #ffd84d 40%,
-    #5cd685 60%, #4fa8ff 80%, #a778ff 100%);
+    var(--lane-red) 0 16.66%, var(--lane-orange) 0 33.33%, var(--lane-yellow) 0 50%,
+    var(--lane-green) 0 66.66%, var(--lane-blue) 0 83.33%, var(--lane-purple) 0);
+
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
 
   --font-body: "Inter", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
   --font-display: "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -62,12 +76,12 @@ body::before {
    newer Chromium; WebKit pseudo-elements for Safari and older Chromium/Edge. */
 html {
   scrollbar-width: thin;
-  scrollbar-color: #c9c9c9 var(--bg);
+  scrollbar-color: var(--thumb) var(--bg);
 }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: var(--bg); }
 ::-webkit-scrollbar-thumb {
-  background: #c9c9c9;
+  background: var(--thumb);
   border-radius: 999px;
   border: 3px solid var(--bg);
 }
@@ -126,7 +140,7 @@ h2 { font-size: clamp(26px, 3.6vw, 44px); max-width: 14em; }
   top: 0;
   z-index: 50;
   padding: 22px var(--gutter) 18px;
-  background: rgba(255,255,255,.85);
+  background: var(--nav-bg);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid transparent;
@@ -152,9 +166,14 @@ h2 { font-size: clamp(26px, 3.6vw, 44px); max-width: 14em; }
   letter-spacing: -0.02em;
 }
 .brand-at { color: var(--ink-3); font-weight: 400; }
-.brand-mark, .dot {
+.dot {
   width: 12px; height: 12px; border-radius: 50%;
   background: var(--pride);
+  flex: none;
+}
+.brand-mark {
+  width: 24px; height: 24px;
+  background: url("assets/spectra-emblem.svg") center / contain no-repeat;
   flex: none;
 }
 
@@ -215,15 +234,6 @@ h2 { font-size: clamp(26px, 3.6vw, 44px); max-width: 14em; }
   display: grid;
   align-content: center;
 }
-/* NYU city grid: a few open paths at 56.5°, edge to edge, in a quiet gray */
-.hero-grid {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  color: var(--line);
-  pointer-events: none;
-}
 .hero-copy {
   position: relative;
   width: 100%;
@@ -231,19 +241,41 @@ h2 { font-size: clamp(26px, 3.6vw, 44px); max-width: 14em; }
   margin: 0 auto;
   padding: clamp(56px, 9vw, 120px) 0 clamp(48px, 7vw, 90px);
 }
-/* Two alignments for the logos, and they never change size between them:
-   - wide screens (>= 1410px): the S hangs into the margin so the "p" of
-     Spectra sits on the content edge with Courant, the stripe and the text.
-     The p begins 13.15% into the logo, and at this width the free margin
-     beside the content column is at least that wide, so nothing is clipped.
-   - anything narrower: alignment A. No overhang; the S sits on the content
-     edge and Courant stacks flush left beneath it. */
-.hero-copy { --logo-w: min(100%, 1000px); --ov: 0px; }
-@media (min-width: 1410px) { .hero-copy { --ov: calc(var(--logo-w) * 0.1315); } }
+/* The emblem bleeds off the right edge of the screen so it reads as a big
+   semicircle. Two knobs:
+     --emblem-d     its full diameter
+     --emblem-show  how much of it stays on screen (0.5 = exact semicircle)
+   Wide screens: it is pinned to the hero's right edge, vertically centered,
+   behind the text. Narrow screens: it sits above the text, same bleed. */
+.hero { --emblem-d: min(110vw, 480px); --emblem-show: 0.6; }
+.hero-copy { display: grid; grid-template-columns: minmax(0, 1fr); }
+.hero-text { position: relative; z-index: 1; }
 .hero-logo {
-  width: var(--logo-w);
-  margin: 0 0 22px calc(-1 * var(--ov));
+  justify-self: end;
+  width: var(--emblem-d);
+  max-width: none;
+  margin: 0 calc(-1 * (var(--emblem-d) * (1 - var(--emblem-show)) + var(--gutter))) 22px 0;
 }
+@media (min-width: 960px) {
+  /* --text-r is where the text column ends (its max width is 480px). The
+     emblem is capped so its visible part stops 56px short of that edge, so
+     it never runs under the text at any width. */
+  .hero {
+    --text-r: calc(max(var(--gutter), (100vw - var(--max)) / 2) + 480px);
+    --emblem-d: min(80vw, 100svh - var(--nav-h) - var(--peek) - 48px, (100vw - var(--text-r) - 56px) / var(--emblem-show));
+  }
+  .hero-text { max-width: 480px; }
+  /* position the emblem against .hero, not the centered content column */
+  .hero-copy { position: static; }
+  .hero-logo {
+    position: absolute;
+    top: 50%;
+    right: calc(-1 * var(--emblem-d) * (1 - var(--emblem-show)));
+    transform: translateY(-50%);
+    margin: 0;
+  }
+}
+.hero .lede { font-size: 15px; }
 .hero-logo img { width: 100%; }
 /* logos are decoration, not targets: no clicks, no drag, no right-click save */
 .hero-logo img, .hero-courant {
@@ -254,7 +286,7 @@ h2 { font-size: clamp(26px, 3.6vw, 44px); max-width: 14em; }
   -webkit-touch-callout: none;
 }
 .hero-courant {
-  width: min(320px, 100%);
+  width: min(240px, 100%);
   height: auto;
   margin: 0 0 8px;
 }
@@ -289,7 +321,6 @@ h2 { font-size: clamp(26px, 3.6vw, 44px); max-width: 14em; }
   50% { transform: translateY(2px); }
 }
 @media (prefers-reduced-motion: reduce) { .read-more-arrow { animation: none; } }
-.events-tba .hero-actions { margin-top: 0; }
 
 
 /* ---------- buttons ---------- */
@@ -305,7 +336,7 @@ h2 { font-size: clamp(26px, 3.6vw, 44px); max-width: 14em; }
 }
 .btn:active { transform: translateY(1px); }
 .btn-primary { background: var(--ink); color: var(--bg); }
-.btn-primary:hover { background: #000; }
+.btn-primary:hover { background: var(--lane-purple); border-color: var(--lane-purple); }
 .btn-ghost { background: transparent; color: var(--ink); }
 .btn-ghost:hover { background: var(--ink); color: var(--bg); }
 
@@ -316,8 +347,7 @@ h2 { font-size: clamp(26px, 3.6vw, 44px); max-width: 14em; }
 .section-tint { background: var(--bg-2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .hero + .section-tint { border-top: 0; }
 .section-head { margin-bottom: clamp(36px, 5vw, 64px); }
-.section-note { margin-top: 40px; color: var(--ink-2); font-size: 15px; }
-.section-note a, .footer-note a { border-bottom: 1px solid var(--ink); }
+.footer-note a { border-bottom: 1px solid var(--ink); }
 
 /* about */
 
@@ -341,7 +371,7 @@ h2 { font-size: clamp(26px, 3.6vw, 44px); max-width: 14em; }
 .about-art figcaption { margin: 10px 4px 0; font-size: 13px; color: var(--ink-3); }
 
 .values {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px;
   border-top: 1px solid var(--line); padding-top: 40px;
 }
 .values li { display: grid; gap: 10px; }
@@ -354,18 +384,11 @@ h2 { font-size: clamp(26px, 3.6vw, 44px); max-width: 14em; }
   .about-art { max-width: 380px; }
 }
 
-/* events */
+.about-national { display: block; width: min(100%, 360px); margin-bottom: 20px; }
+.about-national img { width: 100%; height: auto; -webkit-user-drag: none; }
 
-.events-tba .lede { margin-bottom: 24px; }
+/* polaroid frame (About figure) */
 
-/* community: polaroids */
-
-.cards {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 24px;
-  padding: 12px 0;
-}
 .polaroid {
   background: var(--surface);
   display: block;
@@ -374,71 +397,13 @@ h2 { font-size: clamp(26px, 3.6vw, 44px); max-width: 14em; }
   box-shadow: var(--shadow);
   transition: transform .25s ease, box-shadow .25s ease;
 }
-.cards .polaroid:nth-child(1) { transform: rotate(-1.6deg); }
-.cards .polaroid:nth-child(2) { transform: rotate(1.2deg) translateY(8px); }
-.cards .polaroid:nth-child(3) { transform: rotate(-0.8deg); }
-.cards .polaroid:nth-child(4) { transform: rotate(1.8deg) translateY(5px); }
-.cards .polaroid:hover { transform: rotate(0) translateY(-4px); box-shadow: 0 2px 4px rgba(0,0,0,.06), 0 24px 40px -18px rgba(0,0,0,.28); z-index: 1; position: relative; }
-
-.photo {
-  aspect-ratio: 4 / 3;
-  display: grid; place-items: center;
-  margin-bottom: 12px;
-  font-family: var(--font-display); font-weight: 500;
-  font-size: 56px; color: var(--ink);
-  background: var(--bg-2);
-}
-/* each "photo" is a soft wash of one band of the pride gradient */
-.photo-1 { background: linear-gradient(135deg, #fff1f1, #ffe4e4); }
-.photo-2 { background: linear-gradient(135deg, #fff8e5, #fff0c2); }
-.photo-3 { background: linear-gradient(135deg, #e9f9ee, #d9f4e2); }
-.photo-4 { background: linear-gradient(135deg, #eaf2ff, #efe6ff); }
-/* the g and f in g ∘ f are set like LaTeX math italics; the ∘ stays upright */
-.tex {
-  font-family: "STIX Two Text", "Latin Modern Math", "Cambria Math", "Times New Roman", serif;
-  font-style: italic;
-  font-weight: 400;
-  font-size: 1.12em;
-  letter-spacing: .02em;
-}
-
-.polaroid h3 { font-family: var(--font-display); font-weight: 600; font-size: 16px; margin: 0 4px 4px; }
-.polaroid p { margin: 0 4px; color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
-
-@media (max-width: 960px) { .cards { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 640px) {
-  /* phones: back to a vertical stack, just smaller polaroids */
-  .cards { grid-template-columns: 1fr; max-width: 280px; margin-left: auto; margin-right: auto; gap: 20px; }
-  .polaroid { padding: 8px 8px 14px; }
-  .photo { font-size: 44px; margin-bottom: 10px; }
-  .polaroid h3 { font-size: 15px; }
-  .polaroid p { font-size: 13px; }
-}
 
 /* join */
 
 .join-inner { display: grid; justify-items: start; }
 .join h2 { margin-bottom: 20px; }
-.join .lede { margin-bottom: 28px; }
-
-.join-form {
-  display: flex; gap: 0;
-  width: 100%; max-width: 460px;
-  border: 1px solid var(--ink);
-  border-radius: var(--radius);
-  background: var(--surface);
-  overflow: hidden;
-}
-.join-form:focus-within { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--ink); }
-.join-form input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 12px 16px; outline: none; }
-.join-form input::placeholder { color: var(--ink-3); }
-.join-form .btn { border: 0; border-radius: 0; }
-.form-status { min-height: 1.6em; margin-top: 14px; font-size: 15px; color: var(--ink-2); }
-
-@media (max-width: 480px) {
-  .join-form { flex-direction: column; }
-  .join-form .btn { width: 100%; justify-content: center; }
-}
+.join .lede { margin-bottom: 24px; }
+.join .hero-actions { margin-top: 0; }
 
 /* ---------- footer ---------- */
 
@@ -482,14 +447,8 @@ h2 { font-size: clamp(26px, 3.6vw, 44px); max-width: 14em; }
 
 /* ---------- motion ---------- */
 
-.reveal { opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .6s ease; }
+.reveal { opacity: 0; transform: translateY(14px); transition: opacity .6s var(--ease-out), transform .6s var(--ease-out); }
 .reveal.in { opacity: 1; transform: none; }
-.cards .polaroid.reveal.in { transform: none; }
-.cards .polaroid.reveal.in:nth-child(1) { transform: rotate(-1.6deg); }
-.cards .polaroid.reveal.in:nth-child(2) { transform: rotate(1.2deg) translateY(10px); }
-.cards .polaroid.reveal.in:nth-child(3) { transform: rotate(-0.8deg); }
-.cards .polaroid.reveal.in:nth-child(4) { transform: rotate(1.8deg) translateY(6px); }
-.cards .polaroid.reveal.in:hover { transform: rotate(0) translateY(-4px); }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
